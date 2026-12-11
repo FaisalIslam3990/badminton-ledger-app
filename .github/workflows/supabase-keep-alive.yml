@@ -17,8 +17,11 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        # Retries ride out brief server errors (e.g. a one-off HTTP 526):
+        # up to 5 more attempts, 60 seconds apart, before the run fails.
         run: |
           curl --fail --silent --show-error \
+            --retry 5 --retry-delay 60 --retry-all-errors --max-time 30 \
             -H "apikey: $SUPABASE_ANON_KEY" \
             -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
             "$SUPABASE_URL/rest/v1/user_roles?select=id&limit=1"
