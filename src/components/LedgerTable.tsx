@@ -8,6 +8,7 @@ import type { Role } from "@/lib/roles";
 import { PRESET_CATEGORIES } from "@/lib/categories";
 import { todayLocalISODate, formatDateUK, formatDateTimeUK } from "@/lib/date";
 import { type PaidFilter, matchesPaidFilter } from "@/lib/paidFilter";
+import { type SortKey, SORT_LABELS, DIRECTION_LABELS, sortEntries } from "@/lib/ledgerSort";
 import { MarkPaidControl } from "./MarkPaidControl";
 import { ReceiptThumb } from "./ReceiptThumb";
 import { ExportCsvButton } from "./ExportCsvButton";
@@ -294,7 +295,14 @@ export function LedgerTable({ entries, role }: { entries: Row[]; role: Role }) {
   // log defaults to everything, unfiltered.
   const [filter, setFilter] = useState<PaidFilter>(role === "viewer" ? "unpaid" : "all");
 
-  const visibleEntries = entries.filter((e) => matchesPaidFilter(e, filter));
+  const [sortKey, setSortKey] = useState<SortKey>("date");
+  const [reversed, setReversed] = useState(false);
+
+  const visibleEntries = sortEntries(
+    entries.filter((e) => matchesPaidFilter(e, filter)),
+    sortKey,
+    reversed,
+  );
 
   // Every filter except All narrows to a single implied status —
   // repeating that badge on each row is just noise.
@@ -340,7 +348,7 @@ export function LedgerTable({ entries, role }: { entries: Row[]; role: Role }) {
 
   return (
     <div className="card">
-      {/* Title, export, and filters pinned together below the app
+      {/* Title, export, filters, and sorting pinned together below the app
           header while the entry list scrolls underneath. */}
       {/* rounded-t-2xl (16px) matches .card's own border-radius exactly —
           rounded-t-xl (12px) was slightly smaller, leaving a notch where
@@ -350,7 +358,7 @@ export function LedgerTable({ entries, role }: { entries: Row[]; role: Role }) {
           <h2 className="text-lg font-semibold text-ink">Ledger</h2>
           <ExportCsvButton filter={filter} filterLabel={FILTER_LABELS[filter]} />
         </div>
-        <div className="scrollbar-hide flex gap-2 overflow-x-auto px-4 py-4">
+        <div className="scrollbar-hide flex gap-2 overflow-x-auto px-4 pb-2 pt-4">
           {tabs.map((f) => (
             <button
               key={f}
@@ -364,6 +372,35 @@ export function LedgerTable({ entries, role }: { entries: Row[]; role: Role }) {
               {FILTER_LABELS[f]} ({filterCounts[f]})
             </button>
           ))}
+        </div>
+        <div className="flex items-center gap-2 px-4 pb-3">
+          <label htmlFor="ledger-sort" className="text-xs text-ink-muted">
+            Sort by
+          </label>
+          <select
+            id="ledger-sort"
+            value={sortKey}
+            onChange={(e) => {
+              setSortKey(e.target.value as SortKey);
+              setReversed(false);
+            }}
+            className="min-h-9 rounded-lg border border-border bg-card-alt px-2 text-xs font-medium text-ink"
+          >
+            {Object.entries(SORT_LABELS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setReversed((r) => !r)}
+            title="Reverse the order"
+            className="pressable min-h-9 rounded-lg border border-border px-3 text-xs font-medium text-ink-muted hover:bg-white/5 hover:text-ink"
+          >
+            <span aria-hidden>⇅ </span>
+            {DIRECTION_LABELS[sortKey][reversed ? "reversed" : "normal"]}
+          </button>
         </div>
       </div>
 
