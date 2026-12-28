@@ -42,11 +42,17 @@ function hasBegun(iso: string) {
 
 export function GrantTimeline() {
   const { visible } = useAmountVisibility();
-  const cumulativeAmounts = GRANT_MILESTONES.reduce<number[]>((acc, m, i) => {
-    acc.push((acc[i - 1] ?? 0) + m.amount);
-    return acc;
-  }, []);
-  const rows = GRANT_MILESTONES.map((m, i) => ({ ...m, cumulative: cumulativeAmounts[i] }));
+  // What actually reaches the club from each instalment, after any fee,
+  // and the running total of that.
+  const rows = GRANT_MILESTONES.reduce<((typeof GRANT_MILESTONES)[number] & { net: number; total: number })[]>(
+    (acc, m) => {
+      const net = Math.round((m.amount - (m.fee ?? 0)) * 100) / 100;
+      const total = Math.round(((acc.at(-1)?.total ?? 0) + net) * 100) / 100;
+      return [...acc, { ...m, net, total }];
+    },
+    [],
+  );
+  const show = (n: number) => (visible ? gbp(n) : MASK);
 
   // The stage we're "at" progresses forward either when it's actually
   // marked received, or once its date arrives — whichever comes first.
@@ -95,10 +101,16 @@ export function GrantTimeline() {
                     )}
                   </p>
                 )}
+                {m.fee && (
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {show(m.amount)} less {show(m.fee)} Compost fee
+                  </p>
+                )}
               </div>
-              <span className={`amount shrink-0 text-sm ${received ? "text-ink-muted" : "text-ink"}`}>
-                {visible ? gbp(m.cumulative) : MASK}
-              </span>
+              <div className="shrink-0 text-right">
+                <p className={`amount text-sm ${received ? "text-ink-muted" : "text-ink"}`}>{show(m.net)}</p>
+                <p className="mt-0.5 text-[11px] text-ink-muted">{show(m.total)} in total</p>
+              </div>
             </div>
           );
         })}

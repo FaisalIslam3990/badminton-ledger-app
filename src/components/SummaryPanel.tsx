@@ -5,7 +5,6 @@ import {
   COMPOST_LEAGUE_FEE,
   COMPOST_LEAGUE_FEE_RATE,
   GRANT_AWARDED,
-  compostFeeOn,
 } from "@/lib/budget";
 import { computeSummary, type Entry } from "@/lib/summary";
 import { RemainingAmount } from "@/components/RemainingAmount";
@@ -60,8 +59,7 @@ export function SummaryPanel({ entries }: { entries: Entry[] }) {
   const overspent = totalSpent > AVAILABLE_BUDGET;
   const usedPct = (totalSpent / AVAILABLE_BUDGET) * 100;
   const meterWidth = Math.min(100, Math.max(0, usedPct));
-  const compostSoFar = compostFeeOn(totalSpent);
-  const owedToYou = totalSpent - totalReceived;
+  const owedToYou = Math.round((totalSpent - totalReceived) * 100) / 100;
   const show = (n: number) => (visible ? gbp(n) : MASK);
 
   return (
@@ -84,7 +82,7 @@ export function SummaryPanel({ entries }: { entries: Entry[] }) {
           />
         </div>
         <p className="mt-1.5 text-[11px] text-white/70">
-          {visible ? `${Math.round(usedPct)}%` : MASK} of {show(AVAILABLE_BUDGET)} spent
+          {visible ? `${Math.floor(usedPct)}%` : MASK} of {show(AVAILABLE_BUDGET)} spent
         </p>
 
         <div className="mt-4 max-w-xs space-y-1 border-t border-white/15 pt-3 text-xs text-white/75">
@@ -96,7 +94,7 @@ export function SummaryPanel({ entries }: { entries: Entry[] }) {
             <span>Compost ({COMPOST_LEAGUE_FEE_RATE * 100}%)</span>
             <span className="amount">−{show(COMPOST_LEAGUE_FEE)}</span>
           </div>
-          <p className="text-[11px] text-white/55">{show(compostSoFar)} taken so far</p>
+          <p className="text-[11px] text-white/55">Comes out of the final payment</p>
           <div className="flex justify-between gap-4 border-t border-white/15 pt-1 font-medium text-white">
             <span>To spend</span>
             <span className="amount">{show(AVAILABLE_BUDGET)}</span>

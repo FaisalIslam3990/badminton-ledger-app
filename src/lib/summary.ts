@@ -21,6 +21,10 @@ export type Entry = {
   extraction_method: "template" | "heuristic" | "ai" | null;
 };
 
+// Adding pounds as floating point leaves tiny remainders that can show as
+// "-£0.00", so every total is rounded to the penny.
+const toPence = (n: number) => Math.round(n * 100) / 100;
+
 export function computeSummary(entries: Entry[]) {
   // There's no separate "income" ledger entry anymore — Caroline's
   // reimbursements ARE the grant tranches, so "received" is the only
@@ -32,9 +36,9 @@ export function computeSummary(entries: Entry[]) {
     .reduce((sum, e) => sum + e.amount, 0);
 
   return {
-    totalReceived,
-    totalSpent,
-    remainingToSpend: AVAILABLE_BUDGET - totalSpent,
-    outstandingToPay,
+    totalReceived: toPence(totalReceived),
+    totalSpent: toPence(totalSpent),
+    remainingToSpend: toPence(AVAILABLE_BUDGET - totalSpent),
+    outstandingToPay: toPence(outstandingToPay),
   };
 }
